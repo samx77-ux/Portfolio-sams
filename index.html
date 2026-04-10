@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browser Isolation &middot; Zscaler</title>
+<style type="text/css">iframe {
+border: 0;
+bottom: 0;
+height: 100%;
+left: 0;
+position: fixed;
+right: 0;
+top: 0;
+width: 100%;
+}
+</style>
+</head>
+<body>
+<script type="text/javascript">var ajax = function ajax(url, callback, data, xhr) {
+xhr = new XMLHttpRequest();
+xhr.open(data ? 'POST' : 'GET', url, 1);
+xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+xhr.setRequestHeader('Content-type', 'application/x-www-form-urlencoded');
+xhr.withCredentials = true;
+xhr.onreadystatechange = function () {
+xhr.readyState > 3 && callback && callback(xhr.responseText, xhr, url);
+};
+xhr.send(data);
+};
+var getErrorUrl = function getErrorUrl(url, status, code) {
+return !url
+? false
+: url.substr(0, url.lastIndexOf('/')) + '/zia-session/logout?status=' + (status || 'error') + '&xCode=' + (code || 'x620X');
+};
+var renderCb = function renderCb(res, xhr, url, data, redirectUrl) {
+try {
+if (xhr.status >= 200 && xhr.status < 400) {
+data = JSON.parse(res);
+if (data.url && data.jwt) {
+var html =
+'<form method="post" action="' + encodeURI(data.url) + '" id="CBIRequestForm">' +
+'<input type="hidden" name="jwt" value="' + encodeURI(data.jwt) + '">' +
+'<input id="CBISubmitButton" type="submit" value="Submit">' +
+'<\/form>';
+var script = document.createElement('script');
+script.text =
+'document.getElementById(\'CBISubmitButton\').style.visibility = \'hidden\';' +
+'document.getElementById(\'CBIRequestForm\').submit();';
+if (data.redirect) {
+document.body.innerHTML = html;
+document.body.appendChild(script);
+} else {
+var iframe = document.createElement('iframe');
+iframe.src = 'data:text/html;charset=utf-8,' + encodeURI(html + script.outerHTML);
+document.body.appendChild(iframe);
+var refocus = function refocus() {
+iframe.focus();
+};
+document.addEventListener('click', refocus);
+document.addEventListener('keydown', refocus);
+}
+} else {
+throw new Error('Incomplete JSON data');
+}
+} else {
+data = JSON.parse(res);
+if (data.message) {
+// "zsorg fetch failed for profile"
+if (data.message === 'zsorg fetch failed for profile') {
+window.location.href = url;
+}
+// "ECTX form was malformed"
+// "ECTX could not be decrypted"
+// "Internal context could not be encrypted"
+// "Inner context URL decode failure"
+// "Couldn't encode userAuthToken token"
+// "Error marshalling response as json"
+else {
+throw new Error(data.message);
+}
+} else {
+throw new Error('Unknown JSON data');
+}
+}
+} catch (err) {
+console.error('Response status: ' + xhr.status, err.message);
+// Invalid JSON or HTML response
+let resData;
+try {
+resData = JSON.parse(xhr.responseText);
+} catch (e) {
+console.error(e);
+}
+window.location.href = getErrorUrl(url, 'error', resData.xCode ? resData.xCode : 'x620X');
+}
+};
+var isZgpuSupported = function isZgpuSupported() {
+return !!document.createElement('canvas').getContext('webgl2', {
+failIfMajorPerformanceCaveat: true,
+});
+}
+var init = function init(url, ectx) {
+var rsrc = 'main';
+if (window.self !== window.top) {
+rsrc = 'iframe';
+};
+ajax(url, renderCb, JSON.stringify({
+ectx: ectx,
+source: rsrc,
+nozgpu: !isZgpuSupported(),
+}));
+};
+</script>
+<script type="text/javascript">
+var url = 'https://redirect.isolation.zscaler.com/tenant/ce753994dc24/profile/24b8ab0a-59a4-42c6-bc94-23342a75840c/sessions';
+var ectx = 'XxKSflOQzNm3tYlRdWWPj4BwZI57neJJlMoJwgKWNn/RbsMVdIDUnIByInp7ZQucSUXG9ISXW8myV+NLxKkdpaZWpXSR7VXsDNPFnNKA/X3xlofxngtIKeoDsLo6yiidbAXnO1n+SAM4oBKiJlh/SnV7Xk4Ckc9GEpNP9D4AvUDHmk3akw5lpgz1kGUr0n7HbS9zhHei10fST8T1GweLWtrgR8BHk2u8LenKVd3r0ixSbMS+e73a1R1GyLBYLn9FtE8ZBqqRKHtXbQfSnhLSlNk6sNtDf+DA73kly57BzpswDS5TRQ9qx+J6+IA8ZFGcgW5i/ro6hAz2+EZkhtXc7nOPM1gLsvEPGETI4JLIYkL3rzKnFKvHU6GAWnj/eR2c8CDOe9Xc8SF+nQ13WYIMRZU/lxXFR77Uz/0y2Xc0Fx8wqIpKEYCvIJeCcJgk/Xeb9+CYFCPHMef5C3jHYlqpIMvaWW8SetdobBtI6LX51qaFMLvB5oSvJp73xdE47id5uKIeJ8vuFlInbn9DENykAHettrxU4lNYhf73+nE36ddUB7envA5Gfa8c7VY0UWrBbyedBAEoPKAg0nhB3RKzDtKvzTL14IoyuC4bTgtd5TgjpbaITvBAcFVUqwzreEGkQfj2yeKisK2EdPAAKvW4DoOtvgbrWCBLQOGrHE7gGbOM/7SK5yE5it7kKazUJLlRKtLRaIssSsbfmILB3vwa9XOTQQ7SMKcbzxg9Sosb5MLL0tGuE8GPvElRxGkh1tXHZllU+jkY8M5DyWaNtGxNqrVJEByob/TUEaGD6VJzI0GhVFsNT1poDnqyN7lHQEnBWlEAWFwz9eUtJ1uRbsrYv+9GlfeT5NU+VErL9WurbW2fq4NJe9cJUQhuGp6+/58HBn8uXp9ELY4zKVD8s5Lx+mDVMZ0=';
+init(url, ectx);
+</script>
+<noscript>JavaScript is disabled or unsupported. Please enable JavaScript and try reloading the page.</noscript>
+</body>
+</html>
+<!-- 1790971 32 187 0 1775812118 132 https://claude.ai/chat/31e0636e-2973-40ca-bfb0-21ba28aa6088 -->
